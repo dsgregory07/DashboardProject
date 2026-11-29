@@ -15,7 +15,8 @@ services:
       HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_KEY:-}
       HOMEPAGE_VAR_HOST_IP: ${HOST_IP:-}
       HOMEPAGE_VAR_GATEWAY_IP: ${GATEWAY_IP:-}
-      # Optional: tailnet IP of a second Ollama/Glances host (e.g. a Mac mini). Blank = those tiles idle.
+      # Optional: tailnet IP of a second Ollama/Glances host (e.g. a Mac mini). If blank, the eva04
+      # tile/widget show an error - remove them from services.yaml/widgets.yaml if you have no second host.
       HOMEPAGE_VAR_EVA04_IP: ${EVA04_IP:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # lets the container reach host services

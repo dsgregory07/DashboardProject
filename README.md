@@ -36,7 +36,7 @@ IPs or secrets live in the committed files:
 | `JELLYFIN_KEY` | Jellyfin API key for the Media tile widget (create it in Jellyfin after its first-run wizard; empty is fine until then) |
 | `DOCKER_GID` | host `docker` group gid for the socket mount (`getent group docker \| cut -d: -f3`; defaults to 998) |
 | `TAILNET_IP` | *optional* — this host's Tailscale IP, appended to `HOMEPAGE_ALLOWED_HOSTS` so the dashboard loads over the VPN |
-| `EVA04_IP` | *optional* — tailnet IP of a second Ollama/Glances host (the "eva04" tiles); blank leaves them idle |
+| `EVA04_IP` | *optional* — tailnet IP of a second Ollama/Glances host (the "eva04" tiles); if blank those tiles error, so remove them if unused |
 
 In the YAML the non-secret ones appear as `{{HOMEPAGE_VAR_HOST_IP}}`,
 `{{HOMEPAGE_VAR_GATEWAY_IP}}`, `{{HOMEPAGE_VAR_EVA04_IP}}` and the secret

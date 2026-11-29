@@ -1,34 +1,13 @@
-title: Dakota's Lab
-description: PureOS lab box dashboard
-startUrl: http://{{HOMEPAGE_VAR_HOST_IP}}:3200
-theme: dark
-color: emerald
-headerStyle: boxed
+# Give the Tools group its own full-width row so the embedded Wi-Fi Self-Audit
+# app is wide enough that its controls lay out side by side instead of stacking
+# into a tall strip you have to scroll. Other groups keep the default masonry.
 layout:
-  Lab:
-    style: row
-    columns: 3
   Network:
-    style: row
-    columns: 2
   AI:
-    style: row
-    columns: 2
   Projects:
+  Tools:
     style: row
-    columns: 2
+    columns: 1
   Infra:
-    style: row
-    columns: 4
   Media:
-    style: row
-    columns: 2
   News:
-    style: row
-    columns: 4
-quicklaunch:
-  searchDescriptions: true
-  hideInternetSearch: false
-  hideVisitURL: false
-showStats: true
-statusStyle: dot

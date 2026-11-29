@@ -12,18 +12,21 @@ It pairs with the companion stack
 [DashboardStack](https://github.com/dsgregory07/DashboardStack), which provides the
 monitoring, logs, DNS, and reverse-proxy services several tiles point at.
 
+Runs on x86 or arm64 — the live deployment is a Raspberry Pi 5 (arm64); the homepage
+image publishes both architectures, so the same compose file works on either.
+
 ## Requirements
 - Docker + Docker Compose.
-- Read access to the Docker socket (the container runs as the `docker` group so it can
-  read `/var/run/docker.sock`, mounted read-only).
+- Read access to the Docker socket (the container runs as the host `docker` group — set
+  `DOCKER_GID` in `.env` — so it can read `/var/run/docker.sock`, mounted read-only).
 
 ## Setup
 ```
 cp .env.example .env      # then edit .env with your values
 docker compose up -d
 ```
-`.env` (gitignored) supplies four values that are injected into the config at runtime,
-so no real IPs or secrets live in the committed files:
+`.env` (gitignored) supplies the values injected into the config at runtime, so no real
+IPs or secrets live in the committed files:
 
 | Var | Used for |
 |---|---|
@@ -31,11 +34,16 @@ so no real IPs or secrets live in the committed files:
 | `GATEWAY_IP` | the router / gateway tile |
 | `PIHOLE_KEY` | the Pi-hole widget password |
 | `JELLYFIN_KEY` | Jellyfin API key for the Media tile widget (create it in Jellyfin after its first-run wizard; empty is fine until then) |
+| `DOCKER_GID` | host `docker` group gid for the socket mount (`getent group docker \| cut -d: -f3`; defaults to 998) |
+| `TAILNET_IP` | *optional* — this host's Tailscale IP, appended to `HOMEPAGE_ALLOWED_HOSTS` so the dashboard loads over the VPN |
+| `EVA04_IP` | *optional* — tailnet IP of a second Ollama/Glances host (the "eva04" tiles); blank leaves them idle |
 
-In the YAML these appear as `{{HOMEPAGE_VAR_HOST_IP}}`, `{{HOMEPAGE_VAR_GATEWAY_IP}}`,
-`{{HOMEPAGE_VAR_PIHOLE_KEY}}` and `{{HOMEPAGE_VAR_JELLYFIN_KEY}}`. Homepage substitutes them from the matching
-`HOMEPAGE_VAR_*` environment variables set in `docker-compose.yml`, and
-`HOMEPAGE_ALLOWED_HOSTS` reads `${HOST_IP}` directly.
+In the YAML the non-secret ones appear as `{{HOMEPAGE_VAR_HOST_IP}}`,
+`{{HOMEPAGE_VAR_GATEWAY_IP}}`, `{{HOMEPAGE_VAR_EVA04_IP}}` and the secret
+`{{HOMEPAGE_VAR_PIHOLE_KEY}}` / `{{HOMEPAGE_VAR_JELLYFIN_KEY}}`. Homepage substitutes
+them from the matching `HOMEPAGE_VAR_*` environment variables set in
+`docker-compose.yml`; `HOMEPAGE_ALLOWED_HOSTS` reads `${HOST_IP}` / `${TAILNET_IP}`
+directly. The optional vars can be left blank with no effect on the core tiles.
 
 ## Running / updating
 ```
@@ -46,16 +54,21 @@ Edits under `config/` are picked up live; only `.env` or `docker-compose.yml` ch
 need a `docker compose up -d`.
 
 ## Config layout (`config/`)
-- `services.yaml` — service tiles, grouped **Lab / Network / AI / Projects / Infra /
+- `services.yaml` — service tiles, grouped **Network / AI / Projects / Tools / Infra /
   Media / News**. `server: local` + `container:` pulls live Docker status;
   `siteMonitor` adds an up/down check; some tiles carry widgets (Pi-hole stats, Ollama
-  default model, Jellyfin library counts + now playing). **News** tiles use the built-in
-  `feed` widget: one RSS/Atom `url` per tile, fetched server-side and cached 10 min;
-  swap sources by editing `url`/`href`.
+  default model, Jellyfin library counts + now playing). The AI group covers Open WebUI
+  plus the local Ollama and an optional second Ollama host (`EVA04_IP`); Infra covers
+  Uptime Kuma, Pi-hole, Dozzle, Caddy and the Tailscale subnet router; Projects links
+  Pentest MCP, the File Browser **Knowledge Vault** (`notes.lab`, :3002) and repos.
+  **News** tiles use the built-in `feed` widget: one RSS/Atom `url` per tile, fetched
+  server-side and cached 10 min; swap sources by editing `url`/`href`.
 - `widgets.yaml` — header widgets: host resources, search, clock. The stock greeting
   and logo are commented out because the Pip-Boy banner replaces them.
 - `bookmarks.yaml` — the link bar (Security, Recon, Docs).
-- `settings.yaml` — title, theme (`dark` + `emerald`), layout and column counts.
+- `settings.yaml` — layout and per-group column counts (the Tools group gets a
+  full-width row so the embedded Wi-Fi Self-Audit app lays out wide). The look comes
+  from `custom.css`, not a built-in theme.
 - `docker.yaml` — the Docker socket definition.
 - `custom.css` — the Pip-Boy skin: phosphor-green on near-black, CRT scanlines and
   flicker, VT323 / Share Tech Mono fonts, monochrome-tinted icons, and the full-width

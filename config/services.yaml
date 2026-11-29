@@ -2,35 +2,25 @@
 # status/CPU/RAM from the Docker socket defined in docker.yaml.
 # Monitors use host.docker.internal (the host gateway) so they survive a
 # migration; only `href` browser links hardcode the host IP.
-
-- Lab:
-    - DVWA:
-        icon: dvwa.png
-        href: http://{{HOMEPAGE_VAR_HOST_IP}}:4280
-        description: Damn Vulnerable Web App (practice target)
-        server: local
-        container: dvwa-dvwa-1
-        siteMonitor: http://host.docker.internal:4280
-
-    - DVWA DB:
-        icon: mariadb.png
-        description: MariaDB backing DVWA
-        server: local
-        container: dvwa-db-1
-
+#
+# Open WebUI + Ollama (AI group) and Pentest MCP (Projects) were migrated to this Pi
+# as arm64 containers on 2026-10-26 and re-added below. DVWA (:4280) + its DB remain
+# parked (still laptop-only); restore from services.yaml.bak.pi-fix if ever migrated.
 
 - Network:
     - Gateway (Deco):
         icon: mdi-router-wireless
         href: http://{{HOMEPAGE_VAR_GATEWAY_IP}}
         description: TP-Link Deco XE5300 home gateway
-        siteMonitor: http://{{HOMEPAGE_VAR_GATEWAY_IP}}
+        # ping, not siteMonitor: the Deco returns a non-compliant HTTP response
+        # ("Data after Connection: close") that the HTTP monitor rejects.
+        ping: "{{HOMEPAGE_VAR_GATEWAY_IP}}"
 
 - AI:
     - Open WebUI:
         icon: open-webui.png
         href: http://{{HOMEPAGE_VAR_HOST_IP}}:3000
-        description: Chat UI for OpenWebBuddy (host network, :3000)
+        description: Chat with your LLMs - Pi models + eva04 (Mac mini) models
         server: local
         container: open-webui
         siteMonitor: http://host.docker.internal:3000
@@ -38,7 +28,9 @@
     - Ollama:
         icon: ollama.png
         href: http://{{HOMEPAGE_VAR_HOST_IP}}:11434
-        description: Local model server (systemd service)
+        description: Local model server (arm64 container, CPU inference)
+        server: local
+        container: ollama
         siteMonitor: http://host.docker.internal:11434
         widget:
           type: customapi
@@ -50,12 +42,39 @@
                   0: name
               label: Default model
 
+    - Ollama (eva04):
+        icon: ollama.png
+        href: http://{{HOMEPAGE_VAR_HOST_IP}}:3000
+        description: Mac mini M6 model server (Metal GPU, tailnet-only) - chat via Open WebUI
+        # eva04 Ollama binds only to its tailnet IP (set EVA04_IP in .env); IP changes on Tailscale reinstall
+        siteMonitor: http://{{HOMEPAGE_VAR_EVA04_IP}}:11434
+        widget:
+          type: customapi
+          url: http://{{HOMEPAGE_VAR_EVA04_IP}}:11434/api/tags
+          refreshInterval: 60000
+          mappings:
+            - field: models
+              label: Models
+              format: size
+            - field:
+                models:
+                  0: name
+              label: Latest
+
 - Projects:
     - Pentest MCP:
         icon: mdi-bug
-        description: MCP server with pentest CLI tools (SSE on 127.0.0.1:8000)
+        description: MCP server with pentest CLI tools (SSE on 127.0.0.1:8000, off-LAN)
         server: local
         container: pentest-mcp
+
+    - Knowledge Vault:
+        icon: mdi-notebook-outline
+        href: http://{{HOMEPAGE_VAR_HOST_IP}}:3002
+        description: MemShard1 Obsidian vault (read-only web viewer)
+        server: local
+        container: vault
+        siteMonitor: http://host.docker.internal:3002
 
     - OpenWebBuddy repo:
         icon: github.png
@@ -67,6 +86,17 @@
         href: https://github.com/dsgregory07
         description: All my repositories
         target: _blank
+
+- Tools:
+    - Wi-Fi Self-Audit:
+        icon: mdi-wifi-lock
+        href: http://{{HOMEPAGE_VAR_HOST_IP}}:8771/
+        description: WPA2 passphrase self-audit (own network only)
+        target: _blank
+        widget:
+          type: iframe
+          src: http://{{HOMEPAGE_VAR_HOST_IP}}:8771/
+          height: 1000
 
 - Infra:
     - Uptime Kuma:
@@ -109,6 +139,13 @@
         server: local
         container: caddy
         siteMonitor: http://host.docker.internal:8090
+
+    - Tailscale:
+        icon: tailscale.png
+        href: https://login.tailscale.com/admin/machines
+        description: VPN subnet router - reach the LAN from anywhere (advertises the home LAN routes)
+        server: local
+        container: tailscale
 
 - Media:
     - Jellyfin:
@@ -154,16 +191,26 @@
           layout: list
           images: false
 
-    - CISA Advisories:
+    # 2026-11-04: CISA put its RSS feeds (all.xml etc.) behind an Akamai bot
+    # block that 403s every non-browser client, so the `feed` widget died.
+    # The official KEV JSON on the same domain is still open, so this tile
+    # now lists the newest Known Exploited Vulnerabilities from it instead.
+    - CISA KEV Additions:
+        id: cisa-kev   # hook for the row-sizing rules in custom.css
         icon: mdi-shield-alert-outline
-        href: https://www.cisa.gov/news-events/cybersecurity-advisories
-        description: Official alerts + KEV additions
+        href: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+        description: Newest KEV catalog entries
         widget:
-          type: feed
-          url: https://www.cisa.gov/cybersecurity-advisories/all.xml
-          maxItems: 6
-          layout: list
-          images: false
+          type: customapi
+          url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+          refreshInterval: 600000
+          display: dynamic-list
+          mappings:
+            items: vulnerabilities
+            name: vulnerabilityName
+            label: dateAdded
+            limit: 6
+            target: https://nvd.nist.gov/vuln/detail/{cveID}
 
     - HN Front Page:
         icon: si-ycombinator
@@ -176,24 +223,3 @@
           layout: list
           images: false
 
-    - Flipper Zero Blog:
-        icon: mdi-dolphin
-        href: https://blog.flipper.net
-        description: Official Flipper updates
-        widget:
-          type: feed
-          url: https://blog.flipper.net/rss/
-          maxItems: 4
-          layout: grid
-          images: true
-
-    - PortSwigger Research:
-        icon: mdi-flask-outline
-        href: https://portswigger.net/research
-        description: Web security research (Burp makers)
-        widget:
-          type: feed
-          url: https://portswigger.net/research/rss
-          maxItems: 4
-          layout: grid
-          images: true

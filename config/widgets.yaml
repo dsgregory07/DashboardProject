@@ -14,14 +14,14 @@
     cputemp: true
     uptime: true
     units: metric
-    label: Librem 14
+    label: Eva03 · Pi 5
 
-- search:
-    provider: duckduckgo
-    target: _blank
-
-- datetime:
-    text_size: xl
-    format:
-      dateStyle: medium
-      timeStyle: short
+- glances:
+    # eva04 (Mac mini) Glances over the tailnet; set EVA04_IP in .env. Blank = widget idles.
+    url: http://{{HOMEPAGE_VAR_EVA04_IP}}:8585
+    version: 4
+    cpu: true
+    mem: true
+    disk: /
+    uptime: true
+    label: Eva04 · Mac mini

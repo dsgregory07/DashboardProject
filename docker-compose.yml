@@ -7,13 +7,16 @@ services:
       - "3200:3000"
     environment:
       PUID: 1000
-      PGID: 998          # docker group, so the read-only socket mount is readable
+      PGID: ${DOCKER_GID:-998}   # host docker group gid so the ro socket mount is readable: getent group docker | cut -d: -f3
       # Hosts you will type into the browser. Add a hostname here if you set up DNS.
-      HOMEPAGE_ALLOWED_HOSTS: "localhost:3200,127.0.0.1:3200,${HOST_IP}:3200"
+      # TAILNET_IP (optional, in .env) appends this host's Tailscale IP so the dashboard is reachable over the VPN.
+      HOMEPAGE_ALLOWED_HOSTS: "localhost:3200,127.0.0.1:3200,${HOST_IP}:3200${TAILNET_IP:+,${TAILNET_IP}:3200}"
       HOMEPAGE_VAR_PIHOLE_KEY: ${PIHOLE_KEY:-}
       HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_KEY:-}
       HOMEPAGE_VAR_HOST_IP: ${HOST_IP:-}
       HOMEPAGE_VAR_GATEWAY_IP: ${GATEWAY_IP:-}
+      # Optional: tailnet IP of a second Ollama/Glances host (e.g. a Mac mini). Blank = those tiles idle.
+      HOMEPAGE_VAR_EVA04_IP: ${EVA04_IP:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # lets the container reach host services
     volumes:
